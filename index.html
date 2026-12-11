@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天命試煉：孟子異聞錄</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Tone.js 用於生成無外部依賴的動漫戰鬥合成音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 載入 Google Fonts：思源黑體與明體營造日系熱血古風感 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 自定義日系動漫風格與動態特效 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #090a14;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        /* 動漫速度線背景效果與串接背景圖.jpeg */
+        .anime-bg {
+            background-color: #05060b;
+            background-image: 
+                linear-gradient(to bottom, rgba(9, 10, 20, 0.68) 0%, rgba(15, 23, 42, 0.78) 55%, rgba(5, 6, 11, 0.88) 100%),
+                url('背景圖.jpeg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+        }
+
+        .anime-grid {
+            background-image: 
+                linear-gradient(to right, rgba(99, 102, 241, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+
+        /* 浮動呼吸動畫（角色立繪） */
+        @keyframes floatChar {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-8px) scale(1.02); }
+        }
+        .animate-float {
+            animation: floatChar 3.5s ease-in-out infinite;
+        }
+
+        /* 斬擊光效動畫（答對時觸發） */
+        @keyframes slashEffect {
+            0% { transform: translate(-100%, 100%) rotate(-45deg) scaleX(0.2); opacity: 1; }
+            50% { transform: translate(0%, 0%) rotate(-45deg) scaleX(1.5); opacity: 1; }
+            100% { transform: translate(100%, -100%) rotate(-45deg) scaleX(0.2); opacity: 0; }
+        }
+        .slash-active {
+            animation: slashEffect 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 受到安逸侵蝕時的畫面震動（答錯時觸發） */
+        @keyframes screenShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px) rotate(-1deg); }
+            40% { transform: translateX(10px) rotate(1deg); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+        .shake-active {
+            animation: screenShake 0.4s ease-in-out;
+        }
+
+        /* 覺醒氣場發光邊框 */
+        .glow-gold {
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.35), inset 0 0 12px rgba(251, 191, 36, 0.2);
+        }
+        .glow-crimson {
+            box-shadow: 0 0 25px rgba(244, 63, 94, 0.45), inset 0 0 15px rgba(244, 63, 94, 0.25);
+        }
+
+        /* 選項按鈕懸停與點擊特效 */
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateX(6px);
+            border-color: #fbbf24;
+            background: linear-gradient(90deg, rgba(30, 41, 59, 0.95) 0%, rgba(67, 56, 202, 0.45) 100%);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        /* 大地圖節點呼吸與路徑流動動畫 */
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .map-path-active {
+            stroke-dasharray: 8 4;
+            animation: dashFlow 1s linear infinite;
+        }
+        @keyframes pulseNode {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.6)); }
+            50% { transform: scale(1.12); filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.95)); }
+        }
+        .node-unlocked {
+            animation: pulseNode 2s ease-in-out infinite;
+            cursor: pointer;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="anime-bg anime-grid min-h-screen flex flex-col justify-between">
+
+    <!-- 頂部導覽與音效開關 -->
+    <header class="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex justify-between items-center z-20">
+        <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 text-xs font-black tracking-wider bg-amber-500 text-slate-950 rounded-md shadow-md">會考素養篇</span>
+            <h1 class="font-anime-serif text-lg sm:text-xl font-extrabold tracking-widest text-amber-300 drop-shadow">
+                天命試煉：孟子異聞錄
+            </h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- 課文錦囊按鈕 -->
+            <button id="scroll-btn" onclick="toggleScrollModal(true)" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-indigo-900/80 border border-indigo-500/40 text-xs sm:text-sm font-bold text-indigo-200 flex items-center gap-1.5 transition cursor-pointer">
+                <span>📜</span>
+                <span class="hidden sm:inline">原典錦囊</span>
+            </button>
+            <!-- 音效開關按鈕 -->
+            <button id="sound-toggle" onclick="toggleSound()" class="px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-1.5 transition cursor-pointer">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-text" class="hidden sm:inline">音效開啟</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 主遊戲容器 -->
+    <main id="game-container" class="w-full max-w-4xl mx-auto px-4 py-3 flex-grow flex flex-col justify-center relative">
+        
+        <!-- 斬擊視覺特效層 -->
+        <div id="slash-overlay" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center overflow-hidden hidden">
+            <div class="w-[150vw] h-3 bg-gradient-to-r from-transparent via-amber-300 to-white shadow-[0_0_30px_#fbbf24] slash-active"></div>
+        </div>
+
+        <!-- 浮動提示訊息 Toast (取代 alert) -->
+        <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-900/95 border border-amber-400 text-amber-200 font-bold text-xs sm:text-sm shadow-[0_0_20px_rgba(251,191,36,0.4)] transition-all">
+            提示訊息
+        </div>
+
+        <!-- ==================== 畫面 1：首頁大廳 ==================== -->
+        <section id="start-screen" class="bg-slate-900/85 backdrop-blur-md border border-indigo-500/40 rounded-2xl p-6 sm:p-10 shadow-2xl text-center relative overflow-hidden">
+            <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- 動漫徽章 SVG -->
+            <div class="w-24 h-24 mx-auto mb-5 relative animate-float">
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_15px_rgba(251,191,36,0.6)]">
+                    <defs>
+                        <linearGradient id="crestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fbbf24"/>
+                            <stop offset="50%" stop-color="#f59e0b"/>
+                            <stop offset="100%" stop-color="#dc2626"/>
+                        </linearGradient>
+                    </defs>
+                    <polygon points="60,6 108,34 108,86 60,114 12,86 12,34" fill="#1e1b4b" stroke="url(#crestGrad)" stroke-width="4"/>
+                    <polygon points="60,18 96,39 96,81 60,102 24,81 24,39" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <text x="60" y="72" text-anchor="middle" fill="#fef08a" font-size="42" font-weight="900" font-family="Shippori Mincho, serif">天</text>
+                </svg>
+            </div>
+
+            <div class="inline-block px-4 py-1 rounded-full bg-indigo-950/90 border border-indigo-400/40 text-indigo-300 text-xs sm:text-sm font-bold tracking-widest mb-3">
+                《孟子・告子下》精神覺醒試煉
+            </div>
+            <h2 class="font-anime-serif text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-rose-400 mb-4 leading-tight">
+                生於憂患・死於安樂
+            </h2>
+            <p class="text-slate-300 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed mb-8">
+                「天將降大任於是人也，必先苦其心志……」<br>
+                踏上<span class="text-amber-300 font-bold">【天命試煉大陸】</span>！自由探索四大試煉據點與神秘石碑，透過情境推理與互動小遊戲，擊破「安樂魔王」的幻境，覺醒真正的天命之力！
+            </p>
+
+            <!-- 四大關卡預覽卡片 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8 text-left">
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
+                    <div class="text-xs text-amber-400 font-bold mb-1">AREA 01・森林</div>
+                    <div class="font-bold text-sm text-white">英傑共鳴陣</div>
+                    <div class="text-xs text-slate-400 mt-1">情境題＋英靈身世連線</div>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
+                    <div class="text-xs text-cyan-400 font-bold mb-1">AREA 02・高塔</div>
+                    <div class="font-bold text-sm text-white">心智試煉塔</div>
+                    <div class="text-xs text-slate-400 mt-1">情境題＋逆境格擋反應戰</div>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-3">
+                    <div class="text-xs text-purple-400 font-bold mb-1">AREA 03・王城</div>
+                    <div class="font-bold text-sm text-white">王座的抉擇</div>
+                    <div class="text-xs text-slate-400 mt-1">情境題＋朝堂天平策略</div>
+                </div>
+                <div class="bg-slate-800/70 border border-rose-500/40 rounded-xl p-3">
+                    <div class="text-xs text-rose-400 font-bold mb-1">FINAL・魔王殿</div>
+                    <div class="font-bold text-sm text-white">安樂幻境王</div>
+                    <div class="text-xs text-slate-400 mt-1">限時決戰＋五連斬奧義</div>
+                </div>
+            </div>
+
+            <button onclick="enterWorldMap()" class="w-full sm:w-auto px-10 py-4 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-black text-lg tracking-wider shadow-[0_0_25px_rgba(245,158,11,0.5)] transform hover:scale-105 transition cursor-pointer">
+                🗺️ 展開冒險地圖！踏上天命征途
+            </button>
+        </section>
+
+        <!-- ==================== 畫面 1.5：冒險大地圖探索介面 ==================== -->
+        <section id="map-screen" class="hidden flex-col gap-4">
+            <!-- 地圖頂部玩家狀態列 -->
+            <div class="bg-slate-900/90 backdrop-blur-md border border-indigo-500/40 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-xl">🧭</div>
+                    <div>
+                        <div class="text-xs text-indigo-300 font-bold">天命試煉大陸・探索模式</div>
+                        <div class="text-sm sm:text-base font-black text-white" id="map-status-hint">點擊發光的試煉據點或神秘寶箱進行探索！</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4 text-xs sm:text-sm font-bold">
+                    <div class="px-3 py-1.5 rounded-xl bg-slate-800 border border-emerald-500/40 text-emerald-300">
+                        🛡️ 心志 HP：<span id="map-hp-text">100</span>/100
+                    </div>
+                    <div class="px-3 py-1.5 rounded-xl bg-slate-800 border border-amber-500/40 text-amber-300">
+                        ⚡ 覺醒積分：<span id="map-score-text">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 互動奇幻 SVG 大地圖畫布 -->
+            <div class="relative w-full bg-slate-950 border-2 border-indigo-500/40 rounded-2xl overflow-hidden shadow-2xl">
+                <svg id="world-map-svg" viewBox="0 0 800 440" class="w-full h-auto block select-none">
+                    <defs>
+                        <radialGradient id="mapOcean" cx="50%" cy="50%" r="70%">
+                            <stop offset="0%" stop-color="#1e1b4b"/>
+                            <stop offset="100%" stop-color="#090d16"/>
+                        </radialGradient>
+                        <linearGradient id="landGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#1e293b"/>
+                            <stop offset="50%" stop-color="#172554"/>
+                            <stop offset="100%" stop-color="#2e1065"/>
+                        </linearGradient>
+                        <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="4" result="blur" />
+                            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                        </filter>
+                    </defs>
+
+                    <!-- 背景海洋與經緯線 -->
+            <!-- 互動奇幻大地圖畫布（底層背景圖.jpeg + 上層 SVG 據點互動層） -->
+            <div class="relative w-full aspect-[800/440] bg-slate-950 border-2 border-indigo-500/40 rounded-2xl overflow-hidden shadow-2xl">
+                <!-- 串接日系動漫冒險背景圖.jpeg -->
+                <img src="背景圖.jpeg" alt="天命試煉大陸背景圖" onerror="this.style.opacity='0'" class="absolute inset-0 w-full h-full object-cover opacity-95 pointer-events-none select-none" />
+                <!-- 微微壓暗邊緣提升節點與文字對比度 -->
+                <div class="absolute inset-0 bg-slate-950/20 pointer-events-none"></div>
+
+                <svg id="world-map-svg" viewBox="0 0 800 440" class="relative z-10 w-full h-full block select-none">
+                    <defs>
+                        <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="4" result="blur" />
+                            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                        </filter>
+                    </defs>
+
+                    <!-- 冒險路線連接線（對齊背景圖四大建築地標） -->
+                    <path id="path-1-2" d="M140,290 Q215,220 290,165" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+                    <path id="path-2-3" d="M290,165 Q410,235 525,245" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+                    <path id="path-3-4" d="M525,245 Q615,215 695,145" fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- 支線寶箱虛線 -->
+                    <path d="M140,290 Q240,345 335,345" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-dasharray="5 5"/>
+                    <path d="M525,245 Q515,155 505,115" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-dasharray="5 5"/>
+
+                    <!-- 神秘探索寶箱 1 (南方瀑布甘泉石碑) -->
+                    <g id="chest-1" onclick="openTreasure(1)" class="cursor-pointer transition-transform hover:scale-110">
+                        <circle cx="335" cy="345" r="20" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
+                        <text x="335" y="352" text-anchor="middle" font-size="20">🎁</text>
+                        <rect x="293" y="370" width="84" height="18" rx="5" fill="rgba(15, 23, 42, 0.85)"/>
+                        <text x="335" y="383" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="bold">心志甘泉碑</text>
+                    </g>
+
+                    <!-- 神秘探索寶箱 2 (雲海賢士遺跡) -->
+                    <g id="chest-2" onclick="openTreasure(2)" class="cursor-pointer transition-transform hover:scale-110">
+                        <circle cx="505" cy="115" r="20" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+                        <text x="505" y="122" text-anchor="middle" font-size="20">📜</text>
+                        <rect x="468" y="75" width="74" height="18" rx="5" fill="rgba(15, 23, 42, 0.85)"/>
+                        <text x="505" y="88" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="bold">賢士密卷</text>
+                    </g>
+
+                    <!-- 據點 1：英傑共鳴陣（對齊左下水車梯田） -->
+                    <g id="map-node-1" onclick="selectMapNode(1)" class="node-unlocked">
+                        <circle cx="140" cy="290" r="28" fill="rgba(30, 27, 75, 0.9)" stroke="#fbbf24" stroke-width="4"/>
+                        <text x="140" y="298" text-anchor="middle" font-size="24">🌾</text>
+                        <rect x="82" y="324" width="116" height="22" rx="6" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+                        <text x="140" y="339" text-anchor="middle" fill="#fef08a" font-size="12" font-weight="bold">1. 英傑共鳴陣</text>
+                    </g>
+
+                    <!-- 據點 2：心智試煉塔（對齊左中九層古塔） -->
+                    <g id="map-node-2" onclick="selectMapNode(2)" class="opacity-75 cursor-pointer">
+                        <circle cx="290" cy="165" r="28" fill="rgba(30, 27, 75, 0.9)" stroke="#38bdf8" stroke-width="4"/>
+                        <text x="290" y="173" text-anchor="middle" font-size="24">🗼</text>
+                        <rect x="232" y="199" width="116" height="22" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+                        <text x="290" y="214" text-anchor="middle" fill="#bae6fd" font-size="12" font-weight="bold">2. 心智試煉塔</text>
+                    </g>
+
+                    <!-- 據點 3：王座的抉擇（對齊右側山崖要塞） -->
+                    <g id="map-node-3" onclick="selectMapNode(3)" class="opacity-75 cursor-pointer">
+                        <circle cx="525" cy="245" r="28" fill="rgba(30, 27, 75, 0.9)" stroke="#c084fc" stroke-width="4"/>
+                        <text x="525" y="253" text-anchor="middle" font-size="24">🏰</text>
+                        <rect x="467" y="279" width="116" height="22" rx="6" fill="#0f172a" stroke="#c084fc" stroke-width="1.5"/>
+                        <text x="525" y="294" text-anchor="middle" fill="#e9d5ff" font-size="12" font-weight="bold">3. 王座的抉擇</text>
+                    </g>
+
+                    <!-- 據點 4：安樂幻境魔王殿（對齊遠方金光聖殿） -->
+                    <g id="map-node-4" onclick="selectMapNode(4)" class="opacity-75 cursor-pointer">
+                        <circle cx="695" cy="145" r="32" fill="rgba(76, 5, 25, 0.92)" stroke="#f43f5e" stroke-width="4"/>
+                        <text x="695" y="154" text-anchor="middle" font-size="28">👹</text>
+                        <rect x="632" y="183" width="126" height="22" rx="6" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
+                        <text x="695" y="198" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="bold">4. 安樂幻境王殿</text>
+                    </g>
+
+                    <!-- 勇者角色指示標記 (會隨進度移動) -->
+                    <g id="player-marker" transform="translate(140, 242)" class="transition-all duration-700">
+                        <circle cx="0" cy="0" r="16" fill="#fbbf24" stroke="#ffffff" stroke-width="2.5" filter="url(#glowFilter)"/>
+                        <text x="0" y="6" text-anchor="middle" font-size="18">🗡️</text>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- 底部據點情報與出擊面板 -->
+            <div class="bg-slate-900/90 backdrop-blur-md border border-amber-500/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-xl">
+                <div class="text-center sm:text-left">
+                    <div class="flex items-center justify-center sm:justify-start gap-2 mb-1">
+                        <span id="selected-node-badge" class="px-2.5 py-0.5 rounded bg-amber-500 text-slate-950 text-xs font-black">AREA 01</span>
+                        <h3 id="selected-node-title" class="font-anime-serif text-lg sm:text-xl font-bold text-amber-300">英傑共鳴陣（畎畝與版築之森）</h3>
+                    </div>
+                    <p id="selected-node-desc" class="text-xs sm:text-sm text-slate-300">
+                        任務內容：2 道文意情境題 ＋ 互動小遊戲【英靈身世共鳴陣連線】
+                    </p>
+                </div>
+                <button id="enter-stage-btn" onclick="launchSelectedStage()" class="w-full sm:w-auto shrink-0 px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-black text-base shadow-lg transition cursor-pointer">
+                    ⚔️ 進入此區域挑戰
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 畫面 2：戰鬥、答題與小遊戲介面 ==================== -->
+        <section id="battle-screen" class="hidden flex-col gap-4">
+            
+            <!-- 頂部戰鬥狀態 HUD -->
+            <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3.5 sm:p-4 shadow-lg">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <!-- 關卡標籤 -->
+                    <div class="flex items-center gap-2">
+                        <button onclick="returnToMap()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-300 cursor-pointer">
+                            🗺️ 地圖
+                        </button>
+                        <span id="stage-badge" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-black tracking-wider">
+                            STAGE 1 / 4
+                        </span>
+                        <span id="stage-title" class="font-anime-serif font-bold text-base sm:text-lg text-amber-300">
+                            英傑共鳴陣
+                        </span>
+                    </div>
+
+                    <!-- 題號與 Combo 顯示 -->
+                    <div class="flex items-center gap-3">
+                        <div id="combo-badge" class="hidden px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 text-xs font-black animate-bounce">
+                            🔥 2 COMBO
+                        </div>
+                        <span class="text-xs sm:text-sm font-bold text-slate-400">
+                            區域進度：<span id="question-progress" class="text-white">1 / 3</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 雙數值血條區 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- 心志韌性 HP -->
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-emerald-400 flex items-center gap-1">🛡️ 心志韌性 (HP)</span>
+                            <span id="hp-text" class="text-emerald-300">100 / 100</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                            <div id="hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-500" style="width: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- 試煉覺醒度 (或 Boss 倒數計時) -->
+                    <div id="awakening-box">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span class="text-amber-400 flex items-center gap-1">⚡ 天命覺醒度</span>
+                            <span id="score-text" class="text-amber-300">0 分</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                            <div id="awakening-bar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-rose-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 第四關 Boss 限時計時條（預設隱藏） -->
+                <div id="boss-timer-container" class="hidden mt-3 pt-2.5 border-t border-rose-500/30">
+                    <div class="flex justify-between items-center text-xs font-black text-rose-400 mb-1">
+                        <span class="animate-pulse">⚠️ 安樂幻境侵蝕倒數！請迅速破妄反擊：</span>
+                        <span id="timer-seconds" class="text-sm text-rose-300">25s</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-rose-500/50">
+                        <div id="timer-bar" class="h-full bg-gradient-to-r from-rose-600 to-amber-400 transition-all duration-100" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中央動漫劇情與角色舞台（一般情境題模式） -->
+            <div id="stage-card" class="bg-slate-900/90 backdrop-blur-md border border-indigo-500/40 rounded-2xl p-5 sm:p-6 shadow-2xl relative overflow-hidden">
+                <!-- 角色與台詞區 -->
+                <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 mb-5 pb-4 border-b border-slate-800">
+                    <!-- 動態 SVG 角色頭像框 -->
+                    <div id="character-avatar" class="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-950 to-slate-900 border-2 border-amber-400/60 flex items-center justify-center p-2 shadow-lg animate-float">
+                        <!-- 由 JS 動態注入各關卡角色 SVG -->
+                    </div>
+
+                    <!-- 角色台詞氣泡 -->
+                    <div class="flex-grow text-center sm:text-left">
+                        <div class="inline-flex items-center gap-2 mb-1.5">
+                            <span id="character-name" class="px-2.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+                                試煉英靈
+                            </span>
+                            <span id="question-tag" class="text-xs text-indigo-300 font-medium">
+                                #情境理解
+                            </span>
+                        </div>
+                        <p id="scenario-text" class="text-slate-200 text-sm sm:text-base leading-relaxed font-medium">
+                            載入情境中...
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 核心提問 -->
+                <div class="mb-5">
+                    <h3 id="question-text" class="text-base sm:text-xl font-bold text-white leading-snug">
+                        題目載入中...
+                    </h3>
+                </div>
+
+                <!-- 四個作答選項 -->
+                <div id="options-container" class="grid grid-cols-1 gap-3">
+                    <!-- 由 JS 動態生成選項按鈕 -->
+                </div>
+
+                <!-- 互動小遊戲專屬舞台容器（當進度到達區域 Boss 小遊戲時顯示） -->
+                <div id="minigame-container" class="hidden">
+                    <!-- 由 JS 動態注入四大互動小遊戲 UI -->
+                </div>
+
+                <!-- 解析與下一題回饋面板（作答後展開） -->
+                <div id="feedback-panel" class="hidden mt-5 pt-4 border-t border-slate-700/80 animate-fadeIn">
+                    <div id="feedback-banner" class="p-4 rounded-xl mb-4 border">
+                        <div class="flex items-center gap-2 font-black text-base sm:text-lg mb-1.5" id="feedback-title">
+                            <!-- 答對或答錯標題 -->
+                        </div>
+                        <p id="feedback-explanation" class="text-xs sm:text-sm leading-relaxed text-slate-200">
+                            <!-- 詳細文意解析 -->
+                        </p>
+                    </div>
+                    <div class="flex justify-end">
+                        <button id="next-btn" onclick="nextStepInStage()" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-bold text-sm sm:text-base shadow-lg transition cursor-pointer flex items-center justify-center gap-2">
+                            <span>繼續前進</span>
+                            <span>➔</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 畫面 3：通關／失敗結算畫面 ==================== -->
+        <section id="result-screen" class="hidden bg-slate-900/90 backdrop-blur-md border border-amber-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl text-center">
+            <div id="result-badge" class="inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest mb-3">
+                TRIAL COMPLETED
+            </div>
+            <h2 id="result-rank-title" class="font-anime-serif text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-rose-400 mb-2">
+                S級・天降大任覺醒者
+            </h2>
+            <p id="result-subtitle" class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto mb-6">
+                你成功在重重逆境中守住本心，徹底領悟了孟子「生於憂患，死於安樂」的真諦！
+            </p>
+
+            <!-- 戰績數據卡 -->
+            <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mb-6">
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+                    <div class="text-xs text-slate-400 mb-1">最終覺醒積分</div>
+                    <div id="final-score" class="text-xl sm:text-2xl font-black text-amber-400">1200</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+                    <div class="text-xs text-slate-400 mb-1">答對題數</div>
+                    <div id="final-accuracy" class="text-xl sm:text-2xl font-black text-emerald-400">12 / 12</div>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-3">
+                    <div class="text-xs text-slate-400 mb-1">最高連擊</div>
+                    <div id="final-combo" class="text-xl sm:text-2xl font-black text-rose-400">12 🔥</div>
+                </div>
+            </div>
+
+            <!-- 試煉回顧與錯題檢討區 -->
+            <div class="text-left max-w-2xl mx-auto mb-6">
+                <h3 class="text-sm font-bold text-indigo-300 mb-3 flex items-center gap-2">
+                    <span>📖 試煉卷軸紀錄（點擊可檢視詳解）</span>
+                </h3>
+                <div id="review-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                    <!-- 由 JS 生成每題作答結果 -->
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                <button onclick="enterWorldMap(true)" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-slate-950 font-black text-base shadow-lg transition cursor-pointer">
+                    🔄 重新展開大陸冒險
+                </button>
+                <button onclick="toggleScrollModal(true)" class="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-indigo-200 font-bold text-base transition cursor-pointer">
+                    📜 溫習課文原典
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾版權與提示 -->
+    <footer class="w-full max-w-4xl mx-auto px-4 py-3 text-center text-xs text-slate-500">
+        國中國文素養互動教材・《孟子・告子下》生於憂患死於安樂
+    </footer>
+
+    <!-- ==================== 原典錦囊彈窗 Modal ==================== -->
+    <div id="scroll-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500/50 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+            <div class="p-4 border-b border-slate-800 flex justify-between items-center">
+                <h3 class="font-anime-serif text-lg sm:text-xl font-bold text-amber-300">📜 孟子《生於憂患，死於安樂》原典錦囊</h3>
+                <button onclick="toggleScrollModal(false)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white font-bold transition cursor-pointer">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm sm:text-base leading-relaxed text-slate-200">
+                <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+                    <div class="text-xs font-bold text-amber-400 mb-1">【第一段：逆境出英才】</div>
+                    <p>舜發於畎畝之中，傅說舉於版築之間，膠鬲舉於魚鹽之中，管夷吾舉於士，孫叔敖舉於海，百里奚舉於市。</p>
+                </div>
+                <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+                    <div class="text-xs font-bold text-cyan-400 mb-1">【第二段：天降大任的磨練】</div>
+                    <p>故天將降大任於是人也，必先苦其心志，勞其筋骨，餓其體膚，空乏其身，行拂亂其所為，所以動心忍性，曾益其所不能。</p>
+                </div>
+                <div class="bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+                    <div class="text-xs font-bold text-purple-400 mb-1">【第三段：個人改過與國家存亡】</div>
+                    <p>人恆過，然後能改；困於心，衡於慮，而後作；徵於色，發於聲，而後喻。入則無法家拂士，出則無敵國外患者，國恆亡。</p>
+                </div>
+                <div class="bg-slate-800/60 p-4 rounded-xl border border-rose-500/40">
+                    <div class="text-xs font-bold text-rose-400 mb-1">【第四段：全文核心主旨】</div>
+                    <p class="font-bold text-amber-200">然後知生於憂患，而死於安樂也。</p>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-800 text-right">
+                <button onclick="toggleScrollModal(false)" class="px-6 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">關閉錦囊</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 遊戲核心邏輯 JavaScript ==================== -->
+    <script>
+        /**
+         * 1. 音效合成器 (使用 Tone.js，不依賴任何外部 mp3 網址)
+         */
+        let soundEnabled = true;
+        let synth = null;
+
+        async function initAudio() {
+            if (!synth && typeof Tone !== 'undefined') {
+                await Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            const text = document.getElementById('sound-text');
+            if (soundEnabled) {
+                icon.textContent = '🔊';
+                text.textContent = '音效開啟';
+                initAudio();
+            } else {
+                icon.textContent = '🔇';
+                text.textContent = '音效靜音';
+            }
+        }
+
+        function playSFX(type) {
+            if (!soundEnabled) return;
+            initAudio().then(() => {
+                if (!synth) return;
+                const now = Tone.now();
+                if (type === 'start') {
+                    synth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '8n', now);
+                } else if (type === 'correct') {
+                    // 熱血斬擊上揚和弦
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('A5', '8n', now + 0.08);
+                } else if (type === 'wrong') {
+                    // 低沉受擊音效
+                    synth.triggerAttackRelease(['C3', 'Db3'], '4n', now);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease(['C4', 'E4', 'G4', 'B4', 'D5'], '4n', now);
+                }
+            }).catch(() => {});
+        }
+
+        /**
+         * 2. 各關卡角色 SVG 圖示庫
+         */
+        const characterSVGs = {
+            hero: `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <circle cx="50" cy="36" r="18" fill="#fbbf24"/>
+                <path d="M22,88 C22,64 78,64 78,88 Z" fill="#4f46e5"/>
+                <path d="M32,32 L50,14 L68,32" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="44" cy="36" r="2.5" fill="#1e1b4b"/>
+                <circle cx="56" cy="36" r="2.5" fill="#1e1b4b"/>
+            </svg>`,
+            tower: `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <polygon points="50,10 85,35 75,88 25,88 15,35" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+                <circle cx="50" cy="45" r="12" fill="#38bdf8" opacity="0.8"/>
+                <path d="M35,70 L65,70" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+            </svg>`,
+            king: `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <polygon points="20,40 32,18 50,34 68,18 80,40" fill="#f59e0b"/>
+                <rect x="24" y="42" width="52" height="10" rx="3" fill="#fbbf24"/>
+                <path d="M25,88 C25,62 75,62 75,88 Z" fill="#7e22ce"/>
+                <circle cx="50" cy="58" r="12" fill="#fde68a"/>
+            </svg>`,
+            boss: `<svg viewBox="0 0 100 100" class="w-full h-full">
+                <path d="M18,22 Q32,42 38,34 Q50,12 62,34 Q68,42 82,22 Q78,58 68,68 L32,68 Q22,58 18,22 Z" fill="#e11d48"/>
+                <polygon points="36,48 45,53 36,56" fill="#fef08a"/>
+                <polygon points="64,48 55,53 64,56" fill="#fef08a"/>
+                <path d="M35,76 Q50,66 65,76" fill="none" stroke="#fda4af" stroke-width="3" stroke-linecap="round"/>
+            </svg>`
+        };
+
+        /**
+         * 3. 完整會考素養情境應用題庫（按四大區域分組，每區 2 題情境題 + 1 場互動小遊戲）
+         */
+        const stagesConfig = {
+            1: {
+                id: 1,
+                badge: "AREA 01",
+                title: "英傑共鳴陣（畎畝與版築之森）",
+                desc: "任務內容：2 道文意情境題 ＋ 互動小遊戲【英靈身世共鳴陣連線】",
+                coords: { x: 140, y: 242 },
+                questions: [
+                    {
+                        stage: 1,
+                        stageTitle: "英傑共鳴陣",
+                        charType: "hero",
+                        charName: "傅說・版築英靈",
+                        tag: "#第一段：逆境出英才",
+                        scenario: "「我當年隱居在傅巖，每天穿著粗布衣裳幫人築牆（版築），渾身泥土。誰能想到後來武丁國王竟夢見我，將我提拔為宰相？」",
+                        question: "孟子在文章開頭一口氣列舉舜、傅說、膠鬲等六位歷史人物的出身，最主要的寫作目的是什麼？",
+                        options: [
+                            "感嘆古代階級制度不公，人才大多被埋沒在基層",
+                            "證明出身卑微、歷經磨難的人，反而能承擔國家大任",
+                            "強調只要等待明君賞識，不需要自己努力也能成功",
+                            "比較這六位名臣之中，誰原本從事的工作最為辛苦"
+                        ],
+                        answer: 1,
+                        explanation: "孟子開篇運用「排比」列舉六位出身貧賤卻成就非凡的聖賢，旨在以歷史事實歸納出「逆境造就人才」的論點，為下文「天將降大任」鋪路。"
+                    },
+                    {
+                        stage: 1,
+                        stageTitle: "英傑共鳴陣",
+                        charType: "hero",
+                        charName: "管夷吾・囚徒英靈",
+                        tag: "#第一段：人物經歷對照",
+                        scenario: "「我曾是階下囚（舉於士），甚至差點被押送回國處死；百里奚也曾淪落街頭被當成奴隸買賣（舉於市）。」",
+                        question: "現代國中生小宇因為一次段考失利就覺得自己「這輩子沒救了」。若想用第一段的精神開導他，下列哪句話最貼切？",
+                        options: [
+                            "「連當過囚犯的管仲都能成為名相，一時的低谷只是你成大器的起點！」",
+                            "「考試本來就是運氣問題，像舜在田裡耕田也能莫名其妙當上天子。」",
+                            "「你應該趕快轉學換個環境，就像百里奚離開原本的國家才發達。」",
+                            "「成績不好沒關係，只要專心學習築牆或賣魚鹽，一樣能賺大錢。」"
+                        ],
+                        answer: 0,
+                        explanation: "管夷吾（管仲）與百里奚都曾處於人生最屈辱的谷底，卻沒有自我放棄，最終成就大業。這正是用來鼓勵處於低谷者「不因一時困頓而絕望」的最佳例證。"
+                    }
+                ],
+                minigameType: "matching"
+            },
+            2: {
+                id: 2,
+                badge: "AREA 02",
+                title: "心智試煉塔（苦心勞骨之塔）",
+                desc: "任務內容：2 道文意情境題 ＋ 互動小遊戲【逆境格擋・動心忍性】",
+                coords: { x: 290, y: 117 },
+                questions: [
+                    {
+                        stage: 2,
+                        stageTitle: "心智試煉塔",
+                        charType: "tower",
+                        charName: "試煉塔守衛・心志之靈",
+                        tag: "#第二段：磨練的雙重層面",
+                        scenario: "「高塔的第一層考驗你的內心（苦其心志），第二層考驗你的肉體與物質（勞其筋骨、餓其體膚、空乏其身）。」",
+                        question: "在「必先苦其心志，勞其筋骨，餓其體膚，空乏其身」這段話中，孟子認為上天磨練人才的順序與層面為何？",
+                        options: [
+                            "先給予金錢誘惑，再剝奪他的名聲與地位",
+                            "由內在的精神意志，延伸到外在的身體與生活困乏",
+                            "只重視體能訓練，認為讀書與思考並不重要",
+                            "必須同時失去所有親人，才能激發出潛能"
+                        ],
+                        answer: 1,
+                        explanation: "「苦其心志」屬於內在精神層面的煎熬，「勞其筋骨、餓其體膚、空乏其身」則屬於外在肉體與物質生活的匱乏，展現由內而外、全方位磨練的層次感。"
+                    },
+                    {
+                        stage: 2,
+                        stageTitle: "心智試煉塔",
+                        charType: "tower",
+                        charName: "試煉塔大導師",
+                        tag: "#第二段：核心因果關係",
+                        scenario: "「許多人經歷了痛苦，卻只是抱怨連連、一蹶不振；真正的勇者卻能將痛苦轉化為養分。」",
+                        question: "根據孟子的觀點，逆境之所以能讓人「曾益其所不能（增加原本不具備的能力）」，最關鍵的心理轉折是什麼？",
+                        options: [
+                            "動心忍性——內心受到觸動警覺，並堅忍自己的性情",
+                            "徵於色發於聲——把所有的不滿都大聲向別人抱怨出來",
+                            "無法家拂士——身邊沒有任何人可以管束自己的行為",
+                            "死於安樂——乾脆選擇最輕鬆安逸的方式逃避問題"
+                        ],
+                        answer: 0,
+                        explanation: "「所以動心忍性，曾益其所不能」點出：外在的磨練（苦、勞、餓、空乏、拂亂）必須透過內在的「動心忍性」（觸動心志、堅忍性情），才能轉化為能力的提升。"
+                    }
+                ],
+                minigameType: "shield"
+            },
+            3: {
+                id: 3,
+                badge: "AREA 03",
+                title: "王座的抉擇（朝堂國運殿）",
+                desc: "任務內容：2 道文意情境題 ＋ 互動小遊戲【朝堂天平・國君抉擇】",
+                coords: { x: 525, y: 197 },
+                questions: [
+                    {
+                        stage: 3,
+                        stageTitle: "王座的抉擇",
+                        charType: "king",
+                        charName: "朝堂忠臣・拂士",
+                        tag: "#第三段：個人改過與覺醒",
+                        scenario: "「大王，您昨天的決策失誤導致糧倉受損。您今天臉色凝重（徵於色），在朝堂上公開檢討自己（發於聲），群臣這才真正明白您的決心（而後喻）！」",
+                        question: "這段朝堂對話印證了第三段中關於「個人成長」的哪一項道理？",
+                        options: [
+                            "人只要不犯錯，就永遠不需要向別人解釋",
+                            "人常常在犯錯受困、內心憂慮之後，才會痛定思痛、奮發圖強",
+                            "國君生氣時應該大聲斥責大臣，才能展現威嚴",
+                            "犯錯後只要把情緒藏在心裡，不要表露在臉上就好"
+                        ],
+                        answer: 1,
+                        explanation: "「人恆過，然後能改；困於心，衡於慮，而後作；徵於色，發於聲，而後喻」說明一般人往往在犯錯受挫、思慮阻塞後，才會覺悟振作，並從神色與言語中表現出來。"
+                    },
+                    {
+                        stage: 3,
+                        stageTitle: "王座的抉擇",
+                        charType: "king",
+                        charName: "史官・孟子門徒",
+                        tag: "#第三段：論證邏輯分析",
+                        scenario: "「第三段前半段在講『人恆過，然後能改』，後半段卻突然轉向『國恆亡』，這兩者之間有什麼關聯？」",
+                        question: "孟子在第三段將「個人處境」與「國家命運」並舉，運用了哪一種說理邏輯？",
+                        options: [
+                            "由小到大（由個人推及國家）的類比論證，說明無論個人或國家都需憂患意識",
+                            "前後對比，證明個人的錯誤很容易修改，但國家的滅亡無法挽回",
+                            "因果倒置，說明因為國家滅亡了，所以百姓才會開始反省改過",
+                            "舉例反駁，證明國君不需要像平民百姓一樣辛苦磨練"
+                        ],
+                        answer: 0,
+                        explanation: "孟子採用「由個人推及國家」的類比推論：個人需要挫折才能改過振作，國家同樣需要內部的忠臣與外部的敵患才能警惕生存，進而水到渠成導出全文結論。"
+                    }
+                ],
+                minigameType: "kingdom"
+            },
+            4: {
+                id: 4,
+                badge: "FINAL BOSS",
+                title: "安樂幻境王殿（終極決戰）",
+                desc: "任務內容：2 道限時魔王題 ＋ 最終奧義小遊戲【破妄連斬・五符文】",
+                coords: { x: 695, y: 95 },
+                questions: [
+                    {
+                        stage: 4,
+                        stageTitle: "終極決戰：安樂幻境",
+                        charType: "boss",
+                        charName: "安樂魔王・溫水幻象",
+                        tag: "#BOSS戰：核心主旨交鋒",
+                        scenario: "「哼哼哼……何必這麼辛苦讀書、磨練自己呢？待在舒適圈裡滑手機、享受安逸，難道不快樂嗎？憂患只會讓人痛苦罷了！」",
+                        question: "面對安樂魔王的誘惑，下列哪一項反擊最能精準命中《生於憂患，死於安樂》的全文核心主旨？",
+                        options: [
+                            "「憂患雖然痛苦，卻能激發求生意志與潛能；沉溺安樂只會消磨鬥志、走向滅亡！」",
+                            "「孟子說過每個人都必須去當農夫或賣魚鹽，否則一輩子都不會快樂！」",
+                            "「安樂沒有不好，只是因為會考要考這一課，所以我才不得不努力！」",
+                            "「只要我現在先享受安樂，等到真正遇到滅亡危機時再來改過就來得及了！」"
+                        ],
+                        answer: 0,
+                        explanation: "「生於憂患，死於安樂」意指：憂患意識與艱苦磨練能使人（與國家）奮發圖強而生存發展；貪圖安逸享樂則會使人喪失警覺而萎靡滅亡。"
+                    },
+                    {
+                        stage: 4,
+                        stageTitle: "終極決戰：安樂幻境",
+                        charType: "boss",
+                        charName: "安樂魔王・暴怒型態",
+                        tag: "#BOSS戰：跨文本情境應用",
+                        scenario: "「可惡！那你看看自然界的『溫水煮青蛙』效應——青蛙在慢慢加熱的溫水中舒服地游著，最後卻失去了跳出來的力氣！」",
+                        question: "「溫水煮青蛙」的寓言與孟子本文的哪一個觀點最為相通？",
+                        options: [
+                            "舜發於畎畝之中（環境越惡劣，越能培養出強壯的體魄）",
+                            "徵於色，發於聲，而後喻（危險來臨時只要大聲呼救就能得救）",
+                            "死於安樂（在毫無危機感的舒適環境中，人會逐漸喪失應變力而招致敗亡）",
+                            "人恆過，然後能改（青蛙只要被燙到一次，下次就會記得跳出來）"
+                        ],
+                        answer: 2,
+                        explanation: "「溫水煮青蛙」比喻人若沉溺於看似舒適無害的環境（安樂），就會慢慢喪失對危險的警覺與反抗能力，最終導致毀滅，正是「死於安樂」的生動寫照。"
+                    }
+                ],
+                minigameType: "runes"
+            }
+        };
+
+        /**
+         * 4. 遊戲狀態管理變數
+         */
+        let unlockedStage = 1;
+        let clearedStages = new Set();
+        let openedChests = new Set();
+        let selectedMapStageId = 1;
+
+        let activeStageId = 1;
+        let stageStepIdx = 0; // 0, 1 為情境題；2 為該區域互動小遊戲
+        let hp = 100;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let correctCount = 0;
+        let totalTasksDone = 0;
+        let userHistory = [];
+        let bossTimer = null;
+        let minigameTimer = null;
+        let timeLeft = 25;
+        const BOSS_TIME_LIMIT = 25;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-banner');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        /**
+         * 5. 大地圖探索與互動邏輯
+         */
+        function enterWorldMap(resetAll = false) {
+            playSFX('start');
+            if (resetAll) {
+                unlockedStage = 1;
+                clearedStages.clear();
+                openedChests.clear();
+                selectedMapStageId = 1;
+                hp = 100;
+                score = 0;
+                combo = 0;
+                maxCombo = 0;
+                correctCount = 0;
+                totalTasksDone = 0;
+                userHistory = [];
+            }
+
+            clearInterval(bossTimer);
+            clearInterval(minigameTimer);
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('battle-screen').classList.add('hidden');
+            document.getElementById('battle-screen').classList.remove('flex');
+            document.getElementById('result-screen').classList.add('hidden');
+
+            const mapScreen = document.getElementById('map-screen');
+            mapScreen.classList.remove('hidden');
+            mapScreen.classList.add('flex');
+
+            refreshMapUI();
+        }
+
+        function returnToMap() {
+            clearInterval(bossTimer);
+            clearInterval(minigameTimer);
+            enterWorldMap(false);
+        }
+
+        function refreshMapUI() {
+            document.getElementById('map-hp-text').textContent = Math.max(0, hp);
+            document.getElementById('map-score-text').textContent = score;
+
+            // 更新四個據點節點狀態與連線
+            for (let i = 1; i <= 4; i++) {
+                const node = document.getElementById(`map-node-${i}`);
+                if (clearedStages.has(i)) {
+                    node.classList.remove('opacity-60', 'node-unlocked');
+                    node.classList.add('opacity-95');
+                } else if (i <= unlockedStage) {
+                    node.classList.remove('opacity-60');
+                    node.classList.add('node-unlocked');
+                } else {
+                    node.classList.add('opacity-60');
+                    node.classList.remove('node-unlocked');
+                }
+            }
+
+            if (clearedStages.has(1)) document.getElementById('path-1-2').setAttribute('stroke', '#fbbf24');
+            if (clearedStages.has(2)) document.getElementById('path-2-3').setAttribute('stroke', '#38bdf8');
+            if (clearedStages.has(3)) document.getElementById('path-3-4').setAttribute('stroke', '#f43f5e');
+
+            selectMapNode(selectedMapStageId, true);
+        }
+
+        function selectMapNode(stageId, silent = false) {
+            if (stageId > unlockedStage) {
+                if (!silent) {
+                    playSFX('wrong');
+                    showToast(`🔒 尚未解鎖！請先完成「第 ${unlockedStage} 區域」的試煉！`);
+                }
+                return;
+            }
+            if (!silent) playSFX('correct');
+            selectedMapStageId = stageId;
+            const cfg = stagesConfig[stageId];
+
+            // 移動勇者標記到該據點
+            const marker = document.getElementById('player-marker');
+            marker.setAttribute('transform', `translate(${cfg.coords.x}, ${cfg.coords.y})`);
+
+            document.getElementById('selected-node-badge').textContent = cfg.badge;
+            document.getElementById('selected-node-title').textContent = cfg.title;
+            document.getElementById('selected-node-desc').textContent = cfg.desc;
+
+            const btn = document.getElementById('enter-stage-btn');
+            if (clearedStages.has(stageId)) {
+                btn.textContent = "✨ 已通關（再次挑戰刷高分）";
+            } else {
+                btn.textContent = "⚔️ 進入此區域挑戰";
+            }
+        }
+
+        function openTreasure(chestId) {
+            if (openedChests.has(chestId)) {
+                showToast("📦 這座遺跡的寶物已經被你領取過囉！");
+                return;
+            }
+            openedChests.add(chestId);
+            playSFX('win');
+            const chestEl = document.getElementById(`chest-${chestId}`);
+            chestEl.classList.add('opacity-40');
+
+            if (chestId === 1) {
+                hp = Math.min(100, hp + 25);
+                score += 80;
+                showToast("⛲ 發現【心志甘泉碑】！「動心忍性，曾益其所不能」心志 HP +25、積分 +80！");
+            } else {
+                score += 120;
+                showToast("📜 發現【賢士密卷】！「入則無法家拂士，出則無敵國外患者，國恆亡」覺醒積分 +120！");
+            }
+            refreshMapUI();
+        }
+
+        function launchSelectedStage() {
+            playSFX('start');
+            activeStageId = selectedMapStageId;
+            stageStepIdx = 0;
+
+            document.getElementById('map-screen').classList.add('hidden');
+            document.getElementById('map-screen').classList.remove('flex');
+            const battleScreen = document.getElementById('battle-screen');
+            battleScreen.classList.remove('hidden');
+            battleScreen.classList.add('flex');
+
+            updateHUD();
+            renderStageStep();
+        }
+
+        function updateHUD() {
+            const cfg = stagesConfig[activeStageId];
+            document.getElementById('stage-badge').textContent = cfg.badge;
+            document.getElementById('stage-title').textContent = cfg.title;
+            document.getElementById('question-progress').textContent = `${stageStepIdx + 1} / 3`;
+
+            const hpBar = document.getElementById('hp-bar');
+            const hpText = document.getElementById('hp-text');
+            hpBar.style.width = `${Math.max(0, hp)}%`;
+            hpText.textContent = `${Math.max(0, hp)} / 100`;
+
+            if (hp <= 30) {
+                hpBar.className = "h-full bg-gradient-to-r from-rose-600 to-orange-500 rounded-full transition-all duration-500";
+                hpText.className = "text-rose-400 animate-pulse";
+            } else {
+                hpBar.className = "h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-500";
+                hpText.className = "text-emerald-300";
+            }
+
+            document.getElementById('score-text').textContent = `${score} 分`;
+            const awakeningPercent = Math.min(100, Math.round((totalTasksDone / 12) * 100));
+            document.getElementById('awakening-bar').style.width = `${awakeningPercent}%`;
+
+            const comboBadge = document.getElementById('combo-badge');
+            if (combo >= 2) {
+                comboBadge.classList.remove('hidden');
+                comboBadge.textContent = `🔥 ${combo} COMBO`;
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+        }
+
+        function renderStageStep() {
+            clearInterval(bossTimer);
+            clearInterval(minigameTimer);
+            const cfg = stagesConfig[activeStageId];
+            const stageCard = document.getElementById('stage-card');
+            const optionsContainer = document.getElementById('options-container');
+            const minigameContainer = document.getElementById('minigame-container');
+            const timerBox = document.getElementById('boss-timer-container');
+
+            document.getElementById('feedback-panel').classList.add('hidden');
+
+            // 前兩步（0, 1）為情境選擇題；第三步（2）為互動小遊戲
+            if (stageStepIdx < cfg.questions.length) {
+                optionsContainer.classList.remove('hidden');
+                minigameContainer.classList.add('hidden');
+                const q = cfg.questions[stageStepIdx];
+
+                document.getElementById('character-avatar').innerHTML = characterSVGs[q.charType];
+                document.getElementById('character-name').textContent = q.charName;
+                document.getElementById('question-tag').textContent = q.tag;
+                document.getElementById('scenario-text').textContent = q.scenario;
+                document.getElementById('question-text').textContent = `試煉 ${stageStepIdx + 1}：${q.question}`;
+
+                optionsContainer.innerHTML = '';
+                const labels = ['A', 'B', 'C', 'D'];
+                q.options.forEach((optText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-3.5 sm:p-4 rounded-xl bg-slate-800/85 border border-slate-700 text-slate-100 flex items-start gap-3 cursor-pointer";
+                    btn.innerHTML = `
+                        <span class="w-7 h-7 shrink-0 rounded-lg bg-indigo-950 border border-indigo-500/50 text-amber-300 font-black text-sm flex items-center justify-center mt-0.5">
+                            ${labels[idx]}
+                        </span>
+                        <span class="text-sm sm:text-base leading-relaxed font-medium">${optText}</span>
+                    `;
+                    btn.onclick = () => handleAnswer(idx);
+                    optionsContainer.appendChild(btn);
+                });
+
+                if (activeStageId === 4) {
+                    stageCard.classList.add('glow-crimson', 'border-rose-500/60');
+                    stageCard.classList.remove('border-indigo-500/40');
+                    timerBox.classList.remove('hidden');
+                    startBossTimer();
+                } else {
+                    stageCard.classList.remove('glow-crimson', 'border-rose-500/60');
+                    stageCard.classList.add('border-indigo-500/40');
+                    timerBox.classList.add('hidden');
+                }
+            } else {
+                // 進入區域守護者小遊戲
+                optionsContainer.classList.add('hidden');
+                timerBox.classList.add('hidden');
+                minigameContainer.classList.remove('hidden');
+                launchMinigame(cfg.minigameType);
+            }
+        }
+
+        function startBossTimer() {
+            timeLeft = BOSS_TIME_LIMIT;
+            const timerSec = document.getElementById('timer-seconds');
+            const timerBar = document.getElementById('timer-bar');
+            timerSec.textContent = `${timeLeft}s`;
+            timerBar.style.width = '100%';
+
+            bossTimer = setInterval(() => {
+                timeLeft = +(timeLeft - 0.1).toFixed(1);
+                if (timeLeft <= 0) {
+                    clearInterval(bossTimer);
+                    timerSec.textContent = '0s';
+                    timerBar.style.width = '0%';
+                    handleAnswer(-1, true);
+                } else {
+                    timerSec.textContent = `${Math.ceil(timeLeft)}s`;
+                    timerBar.style.width = `${(timeLeft / BOSS_TIME_LIMIT) * 100}%`;
+                }
+            }, 100);
+        }
+
+        function handleAnswer(selectedIdx, isTimeout = false) {
+            clearInterval(bossTimer);
+            const q = stagesConfig[activeStageId].questions[stageStepIdx];
+            const isCorrect = (selectedIdx === q.answer);
+            const buttons = document.querySelectorAll('#options-container button');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-amber-400');
+                if (idx === q.answer) {
+                    btn.className = "w-full text-left p-3.5 sm:p-4 rounded-xl bg-emerald-950/90 border-2 border-emerald-400 text-emerald-100 flex items-start gap-3 shadow-[0_0_15px_rgba(52,211,153,0.3)]";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "w-full text-left p-3.5 sm:p-4 rounded-xl bg-rose-950/90 border-2 border-rose-500 text-rose-200 flex items-start gap-3 opacity-90";
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            totalTasksDone++;
+            if (isCorrect) {
+                playSFX('correct');
+                triggerSlashAnimation();
+                combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                correctCount++;
+                const bonus = combo >= 2 ? combo * 20 : 0;
+                score += (100 + bonus);
+                showFeedback(true, `⚔️ 破妄成功！心志共鳴 +${100 + bonus} 分`, `【文意解析】${q.explanation}`);
+            } else {
+                playSFX('wrong');
+                triggerShakeAnimation();
+                combo = 0;
+                hp -= 20;
+                const title = isTimeout ? "⏳ 猶豫不決，遭到安樂幻境侵蝕！（心志 -20）" : "💥 判斷失誤，心志受挫！（心志 -20）";
+                showFeedback(false, title, `【文意解析】${q.explanation}`);
+            }
+
+            userHistory.push({
+                qNum: userHistory.length + 1,
+                question: q.question,
+                isCorrect: isCorrect,
+                userChoice: isTimeout ? "（思考超時）" : (selectedIdx >= 0 ? q.options[selectedIdx] : ""),
+                correctChoice: q.options[q.answer],
+                explanation: q.explanation
+            });
+
+            updateHUD();
+        }
+
+        function showFeedback(isSuccess, titleText, expText) {
+            const feedbackPanel = document.getElementById('feedback-panel');
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackExp = document.getElementById('feedback-explanation');
+
+            feedbackBanner.className = isSuccess
+                ? "p-4 rounded-xl mb-4 border bg-emerald-950/70 border-emerald-500/50"
+                : "p-4 rounded-xl mb-4 border bg-rose-950/70 border-rose-500/50";
+            feedbackTitle.innerHTML = `<span class="${isSuccess ? 'text-emerald-400' : 'text-rose-400'}">${titleText}</span>`;
+            feedbackExp.textContent = expText;
+            feedbackPanel.classList.remove('hidden');
+
+            const nextBtn = document.getElementById('next-btn');
+            if (hp <= 0) {
+                nextBtn.innerHTML = `<span>查看試煉結果</span><span>➔</span>`;
+            } else if (stageStepIdx === 2 && activeStageId === 4) {
+                nextBtn.innerHTML = `<span>迎接最終覺醒結算</span><span>🏆</span>`;
+            } else if (stageStepIdx === 2) {
+                nextBtn.innerHTML = `<span>完成區域試煉！返回大地圖</span><span>🗺️</span>`;
+            } else {
+                nextBtn.innerHTML = `<span>繼續下一階段試煉</span><span>➔</span>`;
+            }
+        }
+
+        function nextStepInStage() {
+            if (hp <= 0) {
+                showResultScreen();
+                return;
+            }
+            if (stageStepIdx < 2) {
+                stageStepIdx++;
+                updateHUD();
+                renderStageStep();
+            } else {
+                // 完成該區域全部 3 個階段！
+                clearedStages.add(activeStageId);
+                if (activeStageId === 4) {
+                    showResultScreen();
+                } else {
+                    if (unlockedStage === activeStageId) {
+                        unlockedStage = activeStageId + 1;
+                        selectedMapStageId = unlockedStage;
+                    }
+                    showToast(`🎉 區域通關！已解鎖「第 ${unlockedStage} 區域」！`);
+                    enterWorldMap(false);
+                }
+            }
+        }
+
+        /**
+         * 6. 四大區域專屬互動小遊戲引擎
+         */
+        function launchMinigame(type) {
+            const box = document.getElementById('minigame-container');
+            if (type === 'matching') {
+                // 小遊戲 1：英靈身世共鳴陣（點選配對）
+                document.getElementById('character-avatar').innerHTML = characterSVGs.hero;
+                document.getElementById('character-name').textContent = "六英傑共鳴法陣";
+                document.getElementById('question-tag').textContent = "#互動小遊戲：英靈連線";
+                document.getElementById('scenario-text').textContent = "「點擊左側『古代英傑』，再點擊右側對應的『逆境出身』，喚醒四道天命共鳴！」";
+                document.getElementById('question-text').textContent = "小遊戲試煉：英靈身世配對連線";
+
+                const pairs = [
+                    { id: 'fuyue', hero: '傅說', origin: '舉於版築之間（築牆工匠）' },
+                    { id: 'jiaoge', hero: '膠鬲', origin: '舉於魚鹽之中（魚鹽小販）' },
+                    { id: 'guan', hero: '管夷吾', origin: '舉於士（戴枷鎖的囚犯）' },
+                    { id: 'baili', hero: '百里奚', origin: '舉於市（市集買賣的奴隸）' }
+                ];
+                const shuffledOrigins = [...pairs].sort(() => Math.random() - 0.5);
+                let selectedHero = null;
+                let matchedCount = 0;
+
+                box.innerHTML = `
+                    <div class="grid grid-cols-2 gap-3 sm:gap-6 my-2">
+                        <div id="mg-heroes" class="space-y-2.5"></div>
+                        <div id="mg-origins" class="space-y-2.5"></div>
+                    </div>
+                `;
+                const heroCol = document.getElementById('mg-heroes');
+                const origCol = document.getElementById('mg-origins');
+
+                pairs.forEach(p => {
+                    const b = document.createElement('button');
+                    b.dataset.id = p.id;
+                    b.className = "w-full p-3.5 rounded-xl bg-slate-800 border-2 border-indigo-500/50 text-amber-300 font-black text-sm sm:text-base transition cursor-pointer";
+                    b.textContent = `👤 ${p.hero}`;
+                    b.onclick = () => {
+                        if (b.disabled) return;
+                        playSFX('start');
+                        heroCol.querySelectorAll('button').forEach(btn => btn.classList.remove('border-amber-400', 'bg-indigo-900'));
+                        b.classList.add('border-amber-400', 'bg-indigo-900');
+                        selectedHero = p.id;
+                    };
+                    heroCol.appendChild(b);
+                });
+
+                shuffledOrigins.forEach(p => {
+                    const b = document.createElement('button');
+                    b.dataset.id = p.id;
+                    b.className = "w-full p-3.5 rounded-xl bg-slate-800 border-2 border-slate-600 text-slate-200 font-bold text-xs sm:text-sm text-left transition cursor-pointer";
+                    b.textContent = p.origin;
+                    b.onclick = () => {
+                        if (!selectedHero || b.disabled) {
+                            showToast("👈 請先點擊左側的一位古代英傑！");
+                            return;
+                        }
+                        if (selectedHero === p.id) {
+                            playSFX('correct');
+                            triggerSlashAnimation();
+                            b.disabled = true;
+                            b.className = "w-full p-3.5 rounded-xl bg-emerald-950 border-2 border-emerald-400 text-emerald-300 font-bold text-xs sm:text-sm text-left";
+                            const hBtn = heroCol.querySelector(`button[data-id="${selectedHero}"]`);
+                            hBtn.disabled = true;
+                            hBtn.className = "w-full p-3.5 rounded-xl bg-emerald-950 border-2 border-emerald-400 text-emerald-300 font-black text-sm sm:text-base";
+                            selectedHero = null;
+                            matchedCount++;
+                            if (matchedCount === 4) {
+                                totalTasksDone++;
+                                correctCount++;
+                                score += 150;
+                                updateHUD();
+                                showFeedback(true, "✨ 英靈共鳴陣啟動成功！覺醒積分 +150", "【試煉總結】傅說築牆、膠鬲販魚鹽、管仲為囚、百里奚為奴，四人皆從最卑微的逆境中崛起，印證「逆境出英才」！ ");
+                            }
+                        } else {
+                            playSFX('wrong');
+                            triggerShakeAnimation();
+                            hp -= 10;
+                            updateHUD();
+                            showToast("❌ 身世配對錯誤！心志受損 -10");
+                            if (hp <= 0) showResultScreen();
+                        }
+                    };
+                    origCol.appendChild(b);
+                });
+            } else if (type === 'shield') {
+                // 小遊戲 2：逆境格擋・動心忍性反應戰
+                document.getElementById('character-avatar').innerHTML = characterSVGs.tower;
+                document.getElementById('character-name').textContent = "心智煉獄塔・核心";
+                document.getElementById('question-tag').textContent = "#互動小遊戲：逆境格擋";
+                document.getElementById('scenario-text').textContent = "「四波現代逆境衝擊波即將襲來！看清情境，點擊對應的『動心忍性心法』進行格擋！」";
+                document.getElementById('question-text').textContent = "小遊戲試煉：逆境衝擊波防禦戰";
+
+                const waves = [
+                    { crisis: "💻 科展比賽前夕電腦當機，報告檔案全毀！（行拂亂其所為）", tactic: "冷靜重整・危機應變", idx: 0 },
+                    { crisis: "🏃 校隊體能特訓雙腿痠痛到想放棄！（勞其筋骨）", tactic: "咬牙堅持・鍛鍊體魄", idx: 1 },
+                    { crisis: "💸 零用錢超支，整個月只能吃白吐司度日！（空乏其身）", tactic: "節制開銷・學會自立", idx: 2 },
+                    { crisis: "😔 被好朋友誤會排擠，內心委屈難受！（苦其心志）", tactic: "沉住氣・反省與溝通", idx: 3 }
+                ];
+                let waveIdx = 0;
+
+                function renderWave() {
+                    if (waveIdx >= waves.length) {
+                        totalTasksDone++;
+                        correctCount++;
+                        score += 150;
+                        updateHUD();
+                        showFeedback(true, "🛡️ 四重逆境全數格擋！動心忍性覺醒 +150 分", "【試煉總結】無論外在如何打亂計畫、勞苦身體或煎熬內心，只要能「動心忍性」，就能轉化為「曾益其所不能」的強大實力！");
+                        return;
+                    }
+                    const w = waves[waveIdx];
+                    box.innerHTML = `
+                        <div class="bg-slate-950/90 border-2 border-cyan-400/60 rounded-2xl p-4 text-center mb-4">
+                            <div class="text-xs font-black text-cyan-400 mb-1">第 ${waveIdx + 1} / 4 波逆境衝擊</div>
+                            <div class="text-base sm:text-lg font-bold text-white py-2">${w.crisis}</div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${waves.map(item => `
+                                <button onclick="checkShieldWave(${item.idx}, ${w.idx})" class="p-3.5 rounded-xl bg-slate-800 hover:bg-cyan-950 border border-cyan-500/40 text-cyan-200 font-bold text-sm transition cursor-pointer">
+                                    🛡️ 發動心法：【${item.tactic}】
+                                </button>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
+                window.checkShieldWave = (chosen, target) => {
+                    if (chosen === target) {
+                        playSFX('correct');
+                        triggerSlashAnimation();
+                        waveIdx++;
+                        renderWave();
+                    } else {
+                        playSFX('wrong');
+                        triggerShakeAnimation();
+                        hp -= 10;
+                        updateHUD();
+                        showToast("💥 心法選錯，護盾被擊穿！心志 -10");
+                        if (hp <= 0) showResultScreen();
+                    }
+                };
+                renderWave();
+            } else if (type === 'kingdom') {
+                // 小遊戲 3：朝堂天平・國君抉擇（雙數值平衡）
+                document.getElementById('character-avatar').innerHTML = characterSVGs.king;
+                document.getElementById('character-name').textContent = "國運天平・朝堂議事";
+                document.getElementById('question-tag').textContent = "#互動小遊戲：國運策略";
+                document.getElementById('scenario-text').textContent = "「身為一國之君，請處理以下 3 件朝政大事，切勿讓『內政警覺』或『外患防備』歸零而亡國！」";
+                document.getElementById('question-text').textContent = "小遊戲試煉：朝堂國運抉擇";
+
+                let internalStat = 50; // 法家拂士（內政警覺）
+                let externalStat = 50; // 敵國外患（危機意識）
+                let decreeIdx = 0;
+
+                const decrees = [
+                    {
+                        speaker: "直諫大臣（法家拂士）",
+                        text: "「大王最近沉迷宮廷宴樂，荒廢政事，臣冒死請大王立刻停止享樂！」",
+                        optA: { label: "虛心納諫，頒布罪己詔整頓朝綱", dIn: +25, dEx: +10 },
+                        optB: { label: "嫌他掃興，將忠臣貶職流放邊疆", dIn: -40, dEx: -10 }
+                    },
+                    {
+                        speaker: "邊防大將軍",
+                        text: "「鄰國近年國力大增，頻繁在邊境演習，但目前尚未正式宣戰。」",
+                        optA: { label: "居安思危，加強邊防訓練與糧草儲備", dIn: +10, dEx: +25 },
+                        optB: { label: "認為對方不敢打來，裁減軍費改建行宮", dIn: -15, dEx: -40 }
+                    },
+                    {
+                        speaker: "皇室總管",
+                        text: "「今年全國豐收，國庫充盈，是否要免除全國戒備並舉辦百日狂歡？」",
+                        optA: { label: "賞賜有功將士，但維持常備警覺不鬆懈", dIn: +15, dEx: +15 },
+                        optB: { label: "天下太平啦！全體君臣盡情享受安樂", dIn: -35, dEx: -35 }
+                    }
+                ];
+
+                function renderDecree() {
+                    if (internalStat <= 0 || externalStat <= 0) {
+                        playSFX('wrong');
+                        hp -= 25;
+                        updateHUD();
+                        showFeedback(false, "🏚️ 失去內憂外患警覺，國家陷入滅亡危機！（心志 -25）", "【試煉解析】孟子警告「入則無法家拂士，出則無敵國外患者，國恆亡」。趕走忠臣、放鬆戒備正是亡國主因！");
+                        return;
+                    }
+                    if (decreeIdx >= decrees.length) {
+                        totalTasksDone++;
+                        correctCount++;
+                        score += 150;
+                        updateHUD();
+                        showFeedback(true, "👑 賢明決策！國家長治久安，覺醒積分 +150", "【試煉總結】你完美守住了「法家拂士」的內部監督與「敵國外患」的外部警覺，展現了居安思危的王者智慧！");
+                        return;
+                    }
+                    const d = decrees[decreeIdx];
+                    box.innerHTML = `
+                        <div class="grid grid-cols-2 gap-3 mb-4 bg-slate-950/80 p-3.5 rounded-xl border border-purple-500/40">
+                            <div>
+                                <div class="flex justify-between text-xs font-bold text-purple-300 mb-1"><span>⚖️ 內政警覺（拂士）</span><span>${internalStat}%</span></div>
+                                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-purple-500 transition-all" style="width:${Math.min(100, internalStat)}%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-xs font-bold text-amber-300 mb-1"><span>🛡️ 邊防危機感（外患）</span><span>${externalStat}%</span></div>
+                                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-amber-500 transition-all" style="width:${Math.min(100, externalStat)}%"></div></div>
+                            </div>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-800/90 border border-slate-700 mb-4">
+                            <div class="text-xs text-purple-400 font-bold mb-1">奏摺 ${decreeIdx + 1} / 3・${d.speaker}</div>
+                            <div class="text-sm sm:text-base text-white font-medium">${d.text}</div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button onclick="chooseDecree('A')" class="p-3.5 rounded-xl bg-indigo-950 hover:bg-indigo-900 border border-indigo-400/50 text-indigo-100 font-bold text-sm text-left cursor-pointer">
+                                📜 決策一：${d.optA.label}
+                            </button>
+                            <button onclick="chooseDecree('B')" class="p-3.5 rounded-xl bg-slate-800 hover:bg-rose-950 border border-slate-600 text-slate-200 font-bold text-sm text-left cursor-pointer">
+                                🍷 決策二：${d.optB.label}
+                            </button>
+                        </div>
+                    `;
+                }
+
+                window.chooseDecree = (choice) => {
+                    const d = decrees[decreeIdx];
+                    const delta = choice === 'A' ? d.optA : d.optB;
+                    if (choice === 'A') playSFX('correct'); else playSFX('wrong');
+                    internalStat += delta.dIn;
+                    externalStat += delta.dEx;
+                    decreeIdx++;
+                    renderDecree();
+                };
+                renderDecree();
+            } else if (type === 'runes') {
+                // 小遊戲 4：終極奧義・五連斬（依序點擊孟子論證脈絡符文）
+                document.getElementById('character-avatar').innerHTML = characterSVGs.boss;
+                document.getElementById('character-name').textContent = "安樂魔王・最終結界";
+                document.getElementById('question-tag').textContent = "#最終奧義小遊戲：五連斬";
+                document.getElementById('scenario-text').textContent = "「在 15 秒內，依照孟子《生於憂患，死於安樂》的論證順序（1 → 5），依序斬擊五枚真諦符文！」";
+                document.getElementById('question-text').textContent = "終極奧義：天降大任・破妄五連斬";
+
+                const runes = [
+                    { order: 1, label: "① 舉例：舜與六位聖賢逆境出身" },
+                    { order: 2, label: "② 磨練：苦其心志、勞其筋骨" },
+                    { order: 3, label: "③ 轉化：動心忍性、曾益其所不能" },
+                    { order: 4, label: "④ 類推：個人改過與國家內憂外患" },
+                    { order: 5, label: "⑤ 結論：生於憂患，而死於安樂" }
+                ];
+                const scrambled = [...runes].sort(() => Math.random() - 0.5);
+                let nextExpectedOrder = 1;
+                let runeTime = 15;
+
+                box.innerHTML = `
+                    <div class="flex justify-between items-center text-xs font-black text-rose-400 mb-3">
+                        <span>🔥 請依序點擊第 <span id="rune-target-num" class="text-lg text-amber-300">1</span> 枚符文！</span>
+                        <span>⏳ 奧義詠唱倒數：<span id="rune-sec" class="text-base text-white">15s</span></span>
+                    </div>
+                    <div id="rune-grid" class="grid grid-cols-1 gap-2.5"></div>
+                `;
+
+                const grid = document.getElementById('rune-grid');
+                scrambled.forEach(r => {
+                    const btn = document.createElement('button');
+                    btn.className = "p-3.5 rounded-xl bg-slate-800 hover:bg-amber-950/60 border-2 border-rose-500/50 text-amber-200 font-black text-sm sm:text-base text-left transition cursor-pointer";
+                    btn.textContent = `💠 ${r.label}`;
+                    btn.onclick = () => {
+                        if (btn.disabled) return;
+                        if (r.order === nextExpectedOrder) {
+                            playSFX('correct');
+                            triggerSlashAnimation();
+                            btn.disabled = true;
+                            btn.className = "p-3.5 rounded-xl bg-amber-500/20 border-2 border-amber-400 text-amber-300 font-black text-sm sm:text-base text-left opacity-70";
+                            nextExpectedOrder++;
+                            if (nextExpectedOrder > 5) {
+                                clearInterval(minigameTimer);
+                                totalTasksDone++;
+                                correctCount++;
+                                score += 250;
+                                updateHUD();
+                                showFeedback(true, "⚡ 奧義發動【天降大任・破妄斬】！安樂魔王徹底灰飛煙滅！（+250 分）", "【全篇貫通】舉例 → 磨練 → 轉化 → 類推 → 結論！你已完全掌握孟子全文脈絡，榮耀通關！");
+                            } else {
+                                document.getElementById('rune-target-num').textContent = nextExpectedOrder;
+                            }
+                        } else {
+                            playSFX('wrong');
+                            triggerShakeAnimation();
+                            showToast(`⚠️ 順序不對！現在應該斬擊第 ${nextExpectedOrder} 步的符文！`);
+                        }
+                    };
+                    grid.appendChild(btn);
+                });
+
+                minigameTimer = setInterval(() => {
+                    runeTime--;
+                    const secEl = document.getElementById('rune-sec');
+                    if (secEl) secEl.textContent = `${runeTime}s`;
+                    if (runeTime <= 0) {
+                        clearInterval(minigameTimer);
+                        playSFX('wrong');
+                        hp -= 30;
+                        updateHUD();
+                        showFeedback(false, "⏳ 奧義詠唱超時，遭到安樂魔王反擊！（心志 -30）", "【脈絡提示】正確順序為：①六聖賢舉例 → ②苦心勞骨磨練 → ③動心忍性轉化 → ④個人與國家類推 → ⑤生於憂患死於安樂。");
+                    }
+                }, 1000);
+            }
+        }
+
+        /**
+         * 7. 視覺特效觸發函式
+         */
+        function triggerSlashAnimation() {
+            const overlay = document.getElementById('slash-overlay');
+            overlay.classList.remove('hidden');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 460);
+        }
+
+        function triggerShakeAnimation() {
+            const container = document.getElementById('game-container');
+            container.classList.add('shake-active');
+            setTimeout(() => {
+                container.classList.remove('shake-active');
+            }, 420);
+        }
+
+        /**
+         * 8. 結算畫面與等級評定
+         */
+        function showResultScreen() {
+            playSFX('win');
+            document.getElementById('map-screen').classList.add('hidden');
+            document.getElementById('map-screen').classList.remove('flex');
+            document.getElementById('battle-screen').classList.add('hidden');
+            document.getElementById('battle-screen').classList.remove('flex');
+            const resultScreen = document.getElementById('result-screen');
+            resultScreen.classList.remove('hidden');
+
+            const badge = document.getElementById('result-badge');
+            const rankTitle = document.getElementById('result-rank-title');
+            const subtitle = document.getElementById('result-subtitle');
+
+            if (hp <= 0) {
+                badge.className = "inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest mb-3 bg-rose-500/20 text-rose-400 border border-rose-500/40";
+                badge.textContent = "CORRUPTED BY COMFORT・試煉中斷";
+                rankTitle.textContent = "C級・安樂幻境迷途者";
+                subtitle.textContent = "心志韌性歸零！別灰心，孟子說「人恆過，然後能改」，點擊下方原典錦囊溫習後再戰！";
+            } else if (correctCount >= 11) {
+                badge.className = "inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest mb-3 bg-amber-500/20 text-amber-300 border border-amber-400/50";
+                badge.textContent = "AWAKENED LEGEND・完美通關";
+                rankTitle.textContent = "S級・天降大任覺醒者";
+                subtitle.textContent = "無懈可擊的文意洞察力！你已徹底掌握孟子「動心忍性、生於憂患」的王道智慧！";
+            } else if (correctCount >= 8) {
+                badge.className = "inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest mb-3 bg-indigo-500/20 text-indigo-300 border border-indigo-400/50";
+                badge.textContent = "TRIAL CLEARED・試煉通過";
+                rankTitle.textContent = "A級・動心忍性修煉者";
+                subtitle.textContent = "表現非常亮眼！你成功擊破了安樂魔王的幻術，再稍微複習幾道錯題就能達到滿分境界！";
+            } else {
+                badge.className = "inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest mb-3 bg-emerald-500/20 text-emerald-300 border border-emerald-400/50";
+                badge.textContent = "SURVIVED・險勝通關";
+                rankTitle.textContent = "B級・居安思危見習生";
+                subtitle.textContent = "雖然驚險過關，但安樂魔王的誘惑依然危險！建議檢視下方的錯題解析，強化古文情境推理力。";
+            }
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-accuracy').textContent = `${correctCount} / 12`;
+            document.getElementById('final-combo').textContent = `${maxCombo} 🔥`;
+
+            // 生成作答回顧列表
+            const reviewList = document.getElementById('review-list');
+            reviewList.innerHTML = '';
+            userHistory.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-xl border text-xs sm:text-sm ${item.isCorrect ? 'bg-slate-800/60 border-emerald-500/30' : 'bg-rose-950/30 border-rose-500/40'}`;
+                div.innerHTML = `
+                    <div class="flex justify-between items-center font-bold mb-1">
+                        <span class="text-slate-200">Q${item.qNum}. ${item.question}</span>
+                        <span class="${item.isCorrect ? 'text-emerald-400' : 'text-rose-400'} shrink-0 ml-2">
+                            ${item.isCorrect ? '✔ 正確' : '✘ 誤答'}
+                        </span>
+                    </div>
+                    ${!item.isCorrect ? `<div class="text-rose-300 mb-1">你的選擇：${item.userChoice}</div>` : ''}
+                    <div class="text-emerald-300 mb-1">正確答案：${item.correctChoice}</div>
+                    <div class="text-slate-400 text-xs">${item.explanation}</div>
+                `;
+                reviewList.appendChild(div);
+            });
+        }
+
+        /**
+         * 9. 原典錦囊彈窗開關
+         */
+        function toggleScrollModal(show) {
+            const modal = document.getElementById('scroll-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
